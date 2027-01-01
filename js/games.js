@@ -150,7 +150,7 @@ export const GAMES_META = [
     folderId: 'diqqat',
     catId: 'attention',
     title: 'Chivin Tutuvchi',
-    short: 'Mantiq',
+    short: 'Diqqat',
     category: 'Diqqat',
     desc: 'Hashoratlar uchadi, qurbaqalar yeydi. Qaysi qurbaqa qaysi hashoratni yeganini eslab qoling.',
     color: '#22C55E',
