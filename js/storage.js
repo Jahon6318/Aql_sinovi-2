@@ -3,7 +3,7 @@
 const STORAGE_KEY = 'miya_sinovi_v1';
 
 export const GAME_IDS = [
-  'calc', 'memory', 'logic', 'attention', 'visual', 'reaction',
+  'calc', 'memory', 'attention', 'visual', 'reaction',
   'pairs', 'anagram', 'schulte', 'flanker', 'flycatcher',
 ];
 
@@ -11,7 +11,6 @@ export const CATEGORY_MAP = {
   calc: 'calc',
   memory: 'memory',
   pairs: 'memory',
-  logic: 'logic',
   anagram: 'logic',
   attention: 'attention',
   schulte: 'attention',
