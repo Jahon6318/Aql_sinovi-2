@@ -1216,7 +1216,8 @@ async function loadRealLeaderboard(st) {
 
   // Avval o‘z ballimizni yangilaymiz
   const myName = getDisplayName();
-  await upsertScore(myName, st.xp);
+  const tgUser = getTelegramUser();
+  await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null);
 
   const data = await fetchLeaderboard(30);
   if (!data || data.length === 0) {

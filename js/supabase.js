@@ -13,7 +13,7 @@ const headers = {
 export async function fetchLeaderboard(limit = 20) {
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/leaderboard?select=name,xp&order=xp.desc&limit=${limit}`,
+      `${SUPABASE_URL}/rest/v1/leaderboard?select=name,xp,telegram_id,username&order=xp.desc&limit=${limit}`,
       { headers }
     );
     if (!res.ok) return [];
@@ -23,34 +23,35 @@ export async function fetchLeaderboard(limit = 20) {
   }
 }
 
-export async function upsertScore(name, xp) {
+export async function upsertScore(name, xp, telegramId = null, username = null) {
   if (!name || xp == null) return;
   try {
-    // Check if player exists
     const check = await fetch(
       `${SUPABASE_URL}/rest/v1/leaderboard?name=eq.${encodeURIComponent(name)}&select=id,xp`,
       { headers }
     );
     const existing = await check.json();
 
+    const payload = { xp };
+    if (telegramId) payload.telegram_id = telegramId;
+    if (username) payload.username = username;
+
     if (existing && existing.length > 0) {
-      // Update only if new XP is higher
-      if (xp > (existing[0].xp || 0)) {
+      if (xp > (existing[0].xp || 0) || telegramId) {
         await fetch(
           `${SUPABASE_URL}/rest/v1/leaderboard?id=eq.${existing[0].id}`,
           {
             method: 'PATCH',
             headers,
-            body: JSON.stringify({ xp }),
+            body: JSON.stringify(payload),
           }
         );
       }
     } else {
-      // Insert new
       await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ name, xp }),
+        body: JSON.stringify({ name, ...payload }),
       });
     }
   } catch (e) {
