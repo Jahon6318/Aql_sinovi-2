@@ -161,6 +161,22 @@ export const GAMES_META = [
     isNew: true,
     locked: true,
   },
+  {
+    id: 'rabbitpath',
+    folderId: 'xotira',
+    catId: 'memory',
+    title: 'Quyon Yo‘li',
+    short: 'Xotira',
+    category: 'Xotira',
+    desc: 'Quyon gulzor yonidan yuguradi. Yo‘lni eslab, burchak nuqtalarini ulang.',
+    color: '#F59E0B',
+    colorDark: '#B45309',
+    soft: 'var(--cat-memory-soft)',
+    duration: 50,
+    icon: ICONS.memory,
+    isNew: true,
+    locked: true,
+  },
 ];
 
 export function getGameMeta(id) {
@@ -346,6 +362,7 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
     reaction: runReactionGame,
     flanker: runFlankerGame,
     flycatcher: runFlyCatcherGame,
+    rabbitpath: runRabbitPathGame,
   };
   (runners[gameId] || runCalcGame)(api);
 
@@ -1600,6 +1617,276 @@ function runFlyCatcherGame(api) {
         }, { once: true });
       });
     }, delay + 350);
+  };
+
+  startRound();
+}
+
+// ============================================================================
+// 12. QUYON YO‘LI — quyon katak yonidan, burchak nuqtalari bo‘ylab yuguradi
+// ============================================================================
+function runRabbitPathGame(api) {
+  const VW = 300;
+  const VH = 220;
+  const NX = [26, 108, 190, 272];
+  const NY = [24, 110, 196];
+
+  const neighbors = (i) => {
+    const c = i % 4;
+    const r = Math.floor(i / 4);
+    const out = [];
+    if (c > 0) out.push(i - 1);
+    if (c < 3) out.push(i + 1);
+    if (r > 0) out.push(i - 4);
+    if (r < 2) out.push(i + 4);
+    return out;
+  };
+
+  const nodePos = (i) => [NX[i % 4], NY[Math.floor(i / 4)]];
+
+  const bed = (inner) =>
+    `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="3" fill="#8d6e63"/><rect x="3" y="3" width="58" height="44" fill="#43a047"/>${inner}<rect x="3" y="47" width="58" height="14" fill="#6d4c41"/></svg>`;
+
+  const PLOTS = [
+    bed(`<ellipse cx="22" cy="26" rx="11" ry="8" fill="#9e9e9e"/><ellipse cx="34" cy="22" rx="8" ry="6" fill="#eeeeee"/><circle cx="48" cy="30" r="5" fill="#ec407a"/><circle cx="48" cy="30" r="2" fill="#fff59d"/>`),
+    bed(`<path d="M6 34 C20 34 18 16 34 18 C48 20 46 36 58 30" fill="none" stroke="#d7ccc8" stroke-width="7" stroke-linecap="round"/><circle cx="18" cy="18" r="4" fill="#f48fb1"/><circle cx="46" cy="14" r="4" fill="#f06292"/>`),
+    bed(`<circle cx="22" cy="20" r="8" fill="#fdd835"/><circle cx="22" cy="20" r="3" fill="#6d4c41"/><circle cx="42" cy="26" r="7" fill="#ffee58"/><circle cx="42" cy="26" r="2.6" fill="#5d4037"/><circle cx="50" cy="14" r="4" fill="#ec407a"/>`),
+    bed(`<path d="M8 36 C22 10 40 10 56 32" fill="none" stroke="#2e7d32" stroke-width="10" stroke-linecap="round"/><path d="M10 36 C22 16 40 16 54 34" fill="none" stroke="#66bb6a" stroke-width="4" stroke-linecap="round"/>`),
+    bed(`<rect x="10" y="10" width="44" height="28" rx="3" fill="#29b6f6"/><rect x="16" y="16" width="30" height="14" fill="#4fc3f7"/><rect x="12" y="30" width="4" height="12" fill="#8d6e63"/><rect x="24" y="30" width="4" height="12" fill="#8d6e63"/><rect x="36" y="30" width="4" height="12" fill="#8d6e63"/><rect x="48" y="30" width="4" height="12" fill="#8d6e63"/><rect x="10" y="34" width="44" height="3" fill="#a1887f"/>`),
+    bed(`<circle cx="18" cy="22" r="7" fill="#fdd835"/><circle cx="18" cy="22" r="2.5" fill="#6d4c41"/><circle cx="34" cy="16" r="6" fill="#ffeb3b"/><circle cx="34" cy="16" r="2.2" fill="#5d4037"/><circle cx="48" cy="26" r="7" fill="#fbc02d"/><circle cx="48" cy="26" r="2.5" fill="#4e342e"/>`),
+  ];
+
+  const bunnySvg = `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="14" ry="10" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><circle cx="32" cy="30" r="12" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><ellipse cx="24" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="40" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="24" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><ellipse cx="40" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><circle cx="28" cy="29" r="1.6" fill="#44403c"/><circle cx="36" cy="29" r="1.6" fill="#44403c"/><ellipse cx="32" cy="34" rx="2.1" ry="1.4" fill="#fb7185"/></svg>`;
+
+  let roundToken = 0;
+
+  const makePath = (len) => {
+    let cur = Math.floor(Math.random() * 12);
+    const path = [cur];
+    const used = new Set([cur]);
+    let prev = -1;
+    while (path.length < len) {
+      const nei = neighbors(cur);
+      let opts = nei.filter((n) => n !== prev && !used.has(n));
+      if (!opts.length) opts = nei.filter((n) => n !== prev);
+      if (!opts.length) opts = nei;
+      const next = opts[Math.floor(Math.random() * opts.length)];
+      prev = cur;
+      cur = next;
+      used.add(cur);
+      path.push(cur);
+    }
+    return path;
+  };
+
+  const pt = (i) => {
+    const [x, y] = nodePos(i);
+    return `${x},${y}`;
+  };
+
+  const startRound = () => {
+    if (api.isDestroyed()) return;
+    const token = ++roundToken;
+    const alive = () => token === roundToken && !api.isDestroyed();
+
+    const pathLen = api.difficulty === 'easy' ? 4 : api.difficulty === 'hard' ? 8 : 6;
+    const thinkSec = api.difficulty === 'easy' ? 14 : api.difficulty === 'hard' ? 8 : 11;
+    const path = makePath(pathLen);
+
+    const tiles = [];
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cx = (NX[c] + NX[c + 1]) / 2;
+        const cy = (NY[r] + NY[r + 1]) / 2;
+        const n = r * 3 + c;
+        tiles.push(`<div class="rp-plot" style="left:${(cx / VW) * 100}%;top:${(cy / VH) * 100}%">${PLOTS[n]}</div>`);
+      }
+    }
+
+    const dots = Array.from({ length: 12 }, (_, i) => {
+      const [x, y] = nodePos(i);
+      return `<button type="button" class="rp-dot" data-i="${i}" style="left:${(x / VW) * 100}%;top:${(y / VH) * 100}%" aria-label="nuqta"></button>`;
+    }).join('');
+
+    api.stageEl.innerHTML = `
+      <div class="rp-wrap">
+        <div class="rp-status" id="rp-status">Quyon yo‘l yonidan yuguradi</div>
+        <div class="rp-timer"><div class="rp-timer-fill" id="rp-timer"></div></div>
+        <div class="rp-board" id="rp-board">
+          ${tiles.join('')}
+          <svg class="rp-lines" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none">
+            <polyline class="rp-trail" id="rp-trail" points=""></polyline>
+            <polyline class="rp-user" id="rp-user" points=""></polyline>
+          </svg>
+          ${dots}
+          <div class="rp-bunny no-move" id="rp-bunny"><div class="rp-bunny-body">${bunnySvg}</div></div>
+          <div class="rp-badge" id="rp-badge"></div>
+        </div>
+        <div class="rp-hint" id="rp-hint">1 / ${pathLen}</div>
+      </div>
+    `;
+
+    const board = api.stageEl.querySelector('#rp-board');
+    const bunny = api.stageEl.querySelector('#rp-bunny');
+    const trail = api.stageEl.querySelector('#rp-trail');
+    const userLine = api.stageEl.querySelector('#rp-user');
+    const status = api.stageEl.querySelector('#rp-status');
+    const hint = api.stageEl.querySelector('#rp-hint');
+    const badge = api.stageEl.querySelector('#rp-badge');
+    const timerFill = api.stageEl.querySelector('#rp-timer');
+    const dotEls = [...api.stageEl.querySelectorAll('.rp-dot')];
+
+    const place = (i) => {
+      const [x, y] = nodePos(i);
+      bunny.style.left = (x / VW) * 100 + '%';
+      bunny.style.top = (y / VH) * 100 + '%';
+    };
+
+    const clearDots = () => {
+      dotEls.forEach((d) => d.classList.remove('hit', 'hot', 'bad'));
+    };
+
+    let phase = 'watch';
+    place(path[0]);
+    api.later(() => { if (alive()) bunny.classList.remove('no-move'); }, 40);
+
+    let delay = 680;
+    for (let s = 1; s < path.length; s++) {
+      const step = s;
+      api.later(() => {
+        if (!alive()) return;
+        const prev = path[step - 1];
+        const cur = path[step];
+        const [px] = nodePos(prev);
+        const [cx] = nodePos(cur);
+        bunny.classList.toggle('face-l', cx < px);
+        bunny.classList.remove('hop');
+        void bunny.offsetWidth;
+        bunny.classList.add('hop');
+        place(cur);
+        hint.textContent = `${step + 1} / ${pathLen}`;
+      }, delay);
+      delay += 640;
+    }
+
+    let step = 0;
+    let drawing = false;
+    const drawPts = [];
+
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const toVb = (clientX, clientY) => {
+      const r = board.getBoundingClientRect();
+      return [
+        ((clientX - r.left) / r.width) * VW,
+        ((clientY - r.top) / r.height) * VH,
+      ];
+    };
+    const renderUser = () => {
+      userLine.setAttribute('points', drawPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '));
+    };
+
+    const stopPlay = () => {
+      phase = 'done';
+      drawing = false;
+      board.classList.remove('play');
+    };
+
+    const fail = () => {
+      if (phase !== 'play') return;
+      stopPlay();
+      trail.classList.remove('fade');
+      trail.classList.add('show-answer');
+      trail.setAttribute('points', path.map(pt).join(' '));
+      badge.className = 'rp-badge show bad';
+      badge.innerHTML = '<div class="mark"><b>✕</b><span>Xato</span></div>';
+      status.textContent = 'Xato';
+      hint.textContent = 'Sariq chiziq — to‘g‘ri yo‘l';
+      api.addWrong(20, board);
+      api.later(() => { if (alive()) startRound(); }, 1200);
+    };
+
+    const win = () => {
+      if (phase !== 'play') return;
+      stopPlay();
+      badge.className = 'rp-badge show good';
+      badge.innerHTML = '<div class="mark"><b>✓</b><span>Ajoyib</span></div>';
+      status.textContent = 'Ajoyib!';
+      hint.textContent = 'Yo‘l to‘g‘ri';
+      api.addCorrect(110 + pathLen * 16, board);
+      api.later(() => { if (alive()) startRound(); }, 900);
+    };
+
+    const onDown = (e) => {
+      if (!alive() || phase !== 'play' || drawing) return;
+      const p = toVb(e.clientX, e.clientY);
+      if (dist(p, nodePos(path[0])) > 40) return;
+      drawing = true;
+      board.setPointerCapture(e.pointerId);
+      step = 1;
+      dotEls[path[0]].classList.add('hit');
+      drawPts.push(nodePos(path[0]), p);
+      renderUser();
+      hint.textContent = `1 / ${pathLen}`;
+      e.preventDefault();
+    };
+
+    const onMove = (e) => {
+      if (!drawing || phase !== 'play' || !alive()) return;
+      const p = toVb(e.clientX, e.clientY);
+      drawPts.push(p);
+      const next = nodePos(path[step]);
+      if (dist(p, next) < 30) {
+        dotEls[path[step]].classList.add('hit');
+        drawPts.push(next);
+        step += 1;
+        hint.textContent = `${step} / ${pathLen}`;
+        renderUser();
+        if (step === path.length) {
+          drawing = false;
+          win();
+        }
+        return;
+      }
+      const passed = new Set(path.slice(0, step));
+      for (let i = 0; i < 12; i++) {
+        if (passed.has(i) || i === path[step]) continue;
+        if (dist(p, nodePos(i)) < 24) {
+          dotEls[i].classList.add('bad');
+          drawing = false;
+          renderUser();
+          fail();
+          return;
+        }
+      }
+      renderUser();
+    };
+
+    const onUp = () => {
+      if (!drawing || phase !== 'play') return;
+      drawing = false;
+      if (step < path.length) fail();
+    };
+
+    board.addEventListener('pointerdown', onDown);
+    board.addEventListener('pointermove', onMove);
+    board.addEventListener('pointerup', onUp);
+    board.addEventListener('pointercancel', onUp);
+
+    api.later(() => {
+      if (!alive()) return;
+      bunny.classList.add('gone');
+      clearDots();
+      status.textContent = 'Endi yo‘lni chizing';
+      hint.textContent = 'Boshlangan nuqtadan barmoqni suring';
+      board.classList.add('play');
+      phase = 'play';
+      timerFill.style.transition = 'none';
+      timerFill.style.width = '100%';
+      void timerFill.offsetWidth;
+      timerFill.style.transition = `width ${thinkSec}s linear`;
+      timerFill.style.width = '0%';
+      api.later(() => { if (alive()) fail(); }, thinkSec * 1000);
+    }, delay + 420);
   };
 
   startRound();
