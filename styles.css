@@ -2555,3 +2555,15 @@ body {
   background: none; border: none; color: #4f46e5;
   font-weight: 600; font-size: 14px; padding: 6px 0 10px; cursor: pointer;
 }
+
+.game-card.locked { position: relative; filter: grayscale(0.4); opacity: 0.88; }
+.lock-overlay {
+  position: absolute; inset: 0;
+  background: rgba(15,23,42,0.5);
+  border-radius: inherit;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 13px;
+  z-index: 5; gap: 4px; pointer-events: none;
+}
+.lock-overlay span { font-size: 11px; font-weight: 600; }

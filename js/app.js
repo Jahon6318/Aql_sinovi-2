@@ -36,6 +36,8 @@ import {
   ACHIEVEMENTS,
   CATEGORIES,
   CORE_RADAR_CATEGORIES,
+  addInvitedFriend,
+  getInvitedFriends,
 } from './storage.js';
 import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
 import { EQ_QUESTIONS, evaluateEqResult } from './eq.js';
@@ -329,9 +331,12 @@ function renderHome() {
 }
 
 function renderGameCard(g, best) {
+  const invited = getInvitedFriends();
+  const isLocked = g.locked && invited < 1;
   return `
-    <button type="button" class="game-card" data-game-id="${g.id}">
+    <button type="button" class="game-card ${isLocked ? 'locked' : ''}" data-game-id="${g.id}" ${isLocked ? 'data-locked="1"' : ''}>
       ${g.isNew ? `<span class="new-ribbon">YANGI</span>` : ''}
+      ${isLocked ? `<div class="lock-overlay">🔒<span>1 do‘st kerak</span></div>` : ''}
       <div class="game-card-top">
         <div class="game-icon" style="background:linear-gradient(135deg, ${g.color}, ${g.colorDark});">${g.icon}</div>
         <span class="cat-chip" style="background:${g.soft};color:${g.colorDark};">${g.short}</span>
@@ -351,13 +356,52 @@ function bindGameCards() {
     card.onclick = () => {
       sfx.tap();
       haptic('select');
+      if (card.dataset.locked) {
+        showInviteModal(getGameMeta(card.dataset.gameId));
+        return;
+      }
       openGameBriefing(card.dataset.gameId);
     };
   });
 }
 
+function showInviteModal(g) {
+  openModal({
+    title: 'O‘yin qulflangan',
+    text: `${g.title} o‘yinini ochish uchun 1 ta do‘stingizni taklif qiling.`,
+    confirmText: 'Do‘st taklif qilish',
+    cancelText: 'Yopish',
+    onConfirm: async () => {
+      const link = `https://t.me/share/url?url=${encodeURIComponent(location.origin + location.pathname)}&text=${encodeURIComponent('Miya Sinovi — aqlni mashq qil! Keling, birga o‘ynaymiz 🧠')}`;
+      if (window.Telegram?.WebApp?.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink(link);
+      } else if (navigator.share) {
+        try { await navigator.share({ title: 'Miya Sinovi', text: 'Miya Sinovi — aqlni mashq qil!', url: location.href }); } catch {}
+      } else {
+        window.open(link, '_blank');
+      }
+      setTimeout(() => {
+        openModal({
+          title: 'Do‘stingiz kirdimi?',
+          text: 'Do‘stingiz taklifni qabul qilib, o‘yinga kirganini tasdiqlang.',
+          confirmText: 'Ha, kirdi — ochish',
+          cancelText: 'Hali yo‘q',
+          onConfirm: () => {
+            addInvitedFriend();
+            showToast('O‘yin ochildi!');
+            setTimeout(() => {
+              if (currentFolder) renderGamesList();
+              else renderHome();
+            }, 300);
+          },
+        });
+      }, 600);
+    },
+  });
+}
+
 // ============================================================================
-// GAMES LIST VIEW (All 10 games + Category Filter)
+// GAMES LIST VIEW
 // ============================================================================
 function renderGamesList() {
   const onBackFromFolder = () => { currentFolder = null; renderGamesList(); };

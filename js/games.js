@@ -173,6 +173,7 @@ export const GAMES_META = [
     duration: 45,
     icon: ICONS.reaction,
     isNew: true,
+    locked: true,
   },
 ];
 

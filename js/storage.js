@@ -98,6 +98,7 @@ function defaultState() {
     eqProfile: null,
     maxComboEver: 0,
     bestScores: defaultBestScores(),
+    invitedFriends: 0,
     categoryPower: {
       calc: 0,
       memory: 0,
@@ -130,6 +131,7 @@ export function loadState() {
       ...base,
       ...parsed,
       bestScores: { ...base.bestScores, ...(parsed.bestScores || {}) },
+      invitedFriends: parsed.invitedFriends || 0,
       categoryPower: { ...base.categoryPower, ...(parsed.categoryPower || {}) },
       settings: { ...base.settings, ...(parsed.settings || {}) },
       recentRuns: Array.isArray(parsed.recentRuns) ? parsed.recentRuns : [],
@@ -422,4 +424,14 @@ export function getLeagueStandings(playerName, playerXp) {
   ];
   list.sort((a, b) => b.xp - a.xp);
   return list.map((item, idx) => ({ ...item, rank: idx + 1 }));
+}
+
+export function addInvitedFriend() {
+  state.invitedFriends = (state.invitedFriends || 0) + 1;
+  saveState();
+  return state.invitedFriends;
+}
+
+export function getInvitedFriends() {
+  return state.invitedFriends || 0;
 }
