@@ -132,7 +132,7 @@ export const GAMES_META = [
   },
   {
     id: 'flanker',
-    folderId: 'reaksiya',
+    folderId: 'etibor',
     catId: 'reaction',
     title: 'Tezkor Yo‘nalish',
     short: 'Reaksiya',
