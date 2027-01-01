@@ -191,7 +191,6 @@ export const GAMES_META = [
     duration: 45,
     icon: ICONS.cubes,
     isNew: true,
-    locked: true,
   },
   {
     id: 'mimic',
