@@ -99,6 +99,7 @@ function defaultState() {
     maxComboEver: 0,
     bestScores: defaultBestScores(),
     invitedFriends: 0,
+    unlockedGames: {},
     categoryPower: {
       calc: 0,
       memory: 0,
@@ -132,6 +133,7 @@ export function loadState() {
       ...parsed,
       bestScores: { ...base.bestScores, ...(parsed.bestScores || {}) },
       invitedFriends: parsed.invitedFriends || 0,
+      unlockedGames: parsed.unlockedGames || {},
       categoryPower: { ...base.categoryPower, ...(parsed.categoryPower || {}) },
       settings: { ...base.settings, ...(parsed.settings || {}) },
       recentRuns: Array.isArray(parsed.recentRuns) ? parsed.recentRuns : [],
@@ -434,4 +436,20 @@ export function addInvitedFriend() {
 
 export function getInvitedFriends() {
   return state.invitedFriends || 0;
+}
+
+export function isGameUnlocked(gameId) {
+  const map = state.unlockedGames || {};
+  if (map[gameId]) return true;
+  // Eski umumiy taklif faqat birinchi qulfli o'yinni ochadi
+  if ((state.invitedFriends || 0) >= 1 && gameId === 'flycatcher') return true;
+  return false;
+}
+
+export function unlockGame(gameId) {
+  if (!state.unlockedGames) state.unlockedGames = {};
+  state.unlockedGames[gameId] = true;
+  state.invitedFriends = (state.invitedFriends || 0) + 1;
+  saveState();
+  return true;
 }
