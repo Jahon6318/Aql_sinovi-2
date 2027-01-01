@@ -283,6 +283,26 @@ function renderHome() {
       </div>
 
       <div class="section-head">
+        <h3 class="section-title">Reyting</h3>
+        <button type="button" class="section-link" id="btn-see-ranking">Barchasi →</button>
+      </div>
+      <div class="league-list" style="margin-bottom:18px;">
+        ${(() => {
+          const standings = getLeagueStandings(getDisplayName(), st.xp).slice(0, 5);
+          return standings.map((p) => `
+            <div class="league-row ${p.isMe ? 'is-me' : ''} ${p.rank <= 3 ? `top-${p.rank}` : ''}">
+              <div class="league-rank">${p.rank}</div>
+              <div class="league-info">
+                <div class="league-name">${escapeHtml(p.name)} ${p.isMe ? '(Siz)' : ''}</div>
+                <div class="league-tag">${p.tag}</div>
+              </div>
+              <div class="league-xp">${p.xp} XP</div>
+            </div>
+          `).join('');
+        })()}
+      </div>
+
+      <div class="section-head">
         <h3 class="section-title">Yangi va mashhur mashqlar</h3>
         <button type="button" class="section-link" id="btn-see-all">Barchasi (10) →</button>
       </div>
@@ -327,6 +347,11 @@ function renderHome() {
   viewRoot.querySelector('#btn-see-all').onclick = () => {
     sfx.tap();
     navigateTab('games');
+  };
+  viewRoot.querySelector('#btn-see-ranking').onclick = () => {
+    sfx.tap();
+    statsSubTab = 'league';
+    navigateTab('stats');
   };
   bindGameCards();
 }
