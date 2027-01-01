@@ -37,7 +37,7 @@ import {
   CATEGORIES,
   CORE_RADAR_CATEGORIES,
 } from './storage.js';
-import { GAMES_META, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
+import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
 import { EQ_QUESTIONS, evaluateEqResult } from './eq.js';
 import { downloadShareCard } from './sharecard.js';
 import {
@@ -58,6 +58,7 @@ const btnTheme = document.getElementById('btn-theme');
 
 let currentTab = 'home';
 let selectedCategory = 'all';
+let currentFolder = null;
 let statsSubTab = 'overview'; // 'overview' | 'league' | 'badges'
 let activeRunner = null;
 let sessionTimer = null;
@@ -359,47 +360,73 @@ function bindGameCards() {
 // GAMES LIST VIEW (All 10 games + Category Filter)
 // ============================================================================
 function renderGamesList() {
-  setHeaderMode({ showBack: false, title: 'Barcha mashqlar (10)', hideNav: false, gameMode: false });
+  const onBackFromFolder = () => { currentFolder = null; renderGamesList(); };
+  setHeaderMode({
+    showBack: !!currentFolder,
+    title: 'Mashqlar',
+    hideNav: false,
+    gameMode: false,
+    onBack: currentFolder ? onBackFromFolder : null,
+  });
   const st = getState();
   const diff = st.settings.difficulty;
-  const filtered = selectedCategory === 'all'
-    ? GAMES_META
-    : GAMES_META.filter((g) => g.catId === selectedCategory);
+
+  if (!currentFolder) {
+    viewRoot.innerHTML = `
+      <div class="fade-in">
+        <div class="question-label" style="text-align:left;margin:0 0 14px;">Mashq kategoriyalari</div>
+        <div class="folders-grid">
+          ${FOLDERS.map((f) => {
+            const count = GAMES_META.filter((g) => g.folderId === f.id).length;
+            return `
+              <button type="button" class="folder-card" data-folder="${f.id}">
+                <div class="folder-icon">${f.icon}</div>
+                <div class="folder-title">${f.title}</div>
+                <div class="folder-count">${count} ta mashq</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    viewRoot.querySelectorAll('.folder-card').forEach((btn) => {
+      btn.onclick = () => {
+        sfx.tap();
+        haptic('select');
+        currentFolder = btn.dataset.folder;
+        renderGamesList();
+      };
+    });
+    return;
+  }
+
+  const folder = FOLDERS.find((f) => f.id === currentFolder);
+  const games = GAMES_META.filter((g) => g.folderId === currentFolder);
 
   viewRoot.innerHTML = `
     <div class="fade-in">
-      <div class="question-label" style="text-align:left;margin:0 0 6px;">Qiyinlik darajasi</div>
+      <button type="button" class="back-to-folders" id="back-folders">← Barcha papkalar</button>
+      <div class="question-label" style="text-align:left;margin:8px 0 10px;">${folder?.title || ''}</div>
       <div class="diff-tabs" role="tablist">
         ${['easy', 'medium', 'hard'].map((d) => `
           <button type="button" class="diff-tab ${diff === d ? 'active' : ''}" data-diff="${d}">${formatDiffLabel(d)}</button>
         `).join('')}
       </div>
-
-      <div class="filter-strip" role="tablist">
-        ${CATEGORIES.map((c) => `
-          <button type="button" class="filter-pill ${selectedCategory === c.id ? 'active' : ''}" data-cat="${c.id}">${c.short}</button>
-        `).join('')}
-      </div>
-
-      <div class="games-grid">
-        ${filtered.map((g) => renderGameCard(g, st.bestScores[g.id] || 0)).join('')}
+      <div class="games-grid" style="margin-top:14px;">
+        ${games.length ? games.map((g) => renderGameCard(g, st.bestScores[g.id] || 0)).join('') : '<div style="padding:20px;text-align:center;opacity:0.6;">Bu papkada hali mashq yo‘q</div>'}
       </div>
     </div>
   `;
 
+  viewRoot.querySelector('#back-folders').onclick = () => {
+    sfx.tap();
+    currentFolder = null;
+    renderGamesList();
+  };
   viewRoot.querySelectorAll('.diff-tab').forEach((btn) => {
     btn.onclick = () => {
       sfx.tap();
-      haptic('select');
       updateSettings({ difficulty: btn.dataset.diff });
-      renderGamesList();
-    };
-  });
-  viewRoot.querySelectorAll('.filter-pill').forEach((btn) => {
-    btn.onclick = () => {
-      sfx.tap();
-      haptic('select');
-      selectedCategory = btn.dataset.cat;
       renderGamesList();
     };
   });

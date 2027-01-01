@@ -4,9 +4,20 @@ import { sfx } from './audio.js';
 import { haptic } from './telegram.js';
 import { ICONS, spawnFx } from './ui.js';
 
+export const FOLDERS = [
+  { id: 'mantiq', title: 'Mantiq', color: '#8B5CF6', icon: '🧠' },
+  { id: 'xotira', title: 'Xotira', color: '#3B82F6', icon: '🃏' },
+  { id: 'diqqat', title: 'Diqqat', color: '#10B981', icon: '🎯' },
+  { id: 'etibor', title: 'Etibor', color: '#06B6D4', icon: '👁️' },
+  { id: 'hisob', title: 'Hisob', color: '#F59E0B', icon: '🔢' },
+  { id: 'reaksiya', title: 'Reaksiya', color: '#F43F5E', icon: '⚡' },
+  { id: 'maxsus', title: 'Maxsus', color: '#6366F1', icon: '💡' },
+];
+
 export const GAMES_META = [
   {
     id: 'calc',
+    folderId: 'hisob',
     catId: 'calc',
     title: 'Tezkor Hisob',
     short: 'Hisob',
@@ -20,6 +31,7 @@ export const GAMES_META = [
   },
   {
     id: 'memory',
+    folderId: 'xotira',
     catId: 'memory',
     title: 'Xotira Kataklari',
     short: 'Xotira',
@@ -33,6 +45,7 @@ export const GAMES_META = [
   },
   {
     id: 'pairs',
+    folderId: 'xotira',
     catId: 'memory',
     title: 'Juftini Top',
     short: 'Xotira',
@@ -47,6 +60,7 @@ export const GAMES_META = [
   },
   {
     id: 'logic',
+    folderId: 'mantiq',
     catId: 'logic',
     title: 'Mantiqiy Zanjir',
     short: 'Mantiq',
@@ -60,6 +74,7 @@ export const GAMES_META = [
   },
   {
     id: 'anagram',
+    folderId: 'mantiq',
     catId: 'logic',
     title: 'So‘z Anagramma',
     short: 'Mantiq',
@@ -74,6 +89,7 @@ export const GAMES_META = [
   },
   {
     id: 'attention',
+    folderId: 'diqqat',
     catId: 'attention',
     title: 'Ranglar Tuzog‘i',
     short: 'Diqqat',
@@ -87,6 +103,7 @@ export const GAMES_META = [
   },
   {
     id: 'schulte',
+    folderId: 'diqqat',
     catId: 'attention',
     title: 'Raqam Tartibi',
     short: 'Diqqat',
@@ -101,6 +118,7 @@ export const GAMES_META = [
   },
   {
     id: 'visual',
+    folderId: 'etibor',
     catId: 'visual',
     title: 'Vizual Ko‘z',
     short: 'Vizual',
@@ -114,6 +132,7 @@ export const GAMES_META = [
   },
   {
     id: 'reaction',
+    folderId: 'reaksiya',
     catId: 'reaction',
     title: 'Chaqmoq Reaksiya',
     short: 'Reaksiya',
@@ -127,6 +146,7 @@ export const GAMES_META = [
   },
   {
     id: 'flanker',
+    folderId: 'reaksiya',
     catId: 'reaction',
     title: 'Tezkor Yo‘nalish',
     short: 'Reaksiya',
@@ -137,6 +157,21 @@ export const GAMES_META = [
     soft: 'var(--cat-reaction-soft)',
     duration: 40,
     icon: ICONS.flanker,
+    isNew: true,
+  },
+  {
+    id: 'flycatcher',
+    folderId: 'diqqat',
+    catId: 'attention',
+    title: 'Chivin Tutuvchi',
+    short: 'Chivin',
+    category: 'Diqqat',
+    desc: 'Hashoratlar uchadi, qurbaqalar yeydi. Qaysi qurbaqa qaysi hashoratni yeganini eslab qoling.',
+    color: '#22C55E',
+    colorDark: '#15803D',
+    soft: 'var(--cat-attention-soft)',
+    duration: 45,
+    icon: ICONS.reaction,
     isNew: true,
   },
 ];
@@ -323,6 +358,7 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
     visual: runVisualGame,
     reaction: runReactionGame,
     flanker: runFlankerGame,
+    flycatcher: runFlyCatcherGame,
   };
   (runners[gameId] || runCalcGame)(api);
 
@@ -1455,4 +1491,129 @@ export function mountStressTest({ container, difficulty = 'medium', onFinish }) 
       timers.forEach((id) => clearTimeout(id));
     },
   };
+}
+
+// ============================================================================
+// 11. CHIVIN TUTUVCHI (Fly Catcher)
+// ============================================================================
+function runFlyCatcherGame(api) {
+  const insectTypes = [
+    { id: 'dragon', emoji: '🦗', name: 'yashil ninachi' },
+    { id: 'bee', emoji: '🐝', name: 'sariq ari' },
+    { id: 'fly', emoji: '🪰', name: 'qora chivin' },
+    { id: 'blue', emoji: '🦋', name: 'ko‘k ninachi' },
+    { id: 'red', emoji: '🦟', name: 'qizil chivin' },
+  ];
+
+  const configByDiff = {
+    easy:   { frogs: 2, pads: ['left', 'right'] },
+    medium: { frogs: 3, pads: ['left', 'right', 'bottom'] },
+    hard:   { frogs: 4, pads: ['left', 'right', 'bottom', 'top'] },
+  };
+  const cfg = configByDiff[api.difficulty] || configByDiff.medium;
+  const pads = cfg.pads;
+
+  let round = 0;
+
+  const startRound = () => {
+    if (api.isDestroyed()) return;
+    round++;
+
+    const shuffledTypes = shuffle([...insectTypes]);
+    const insects = pads.map((pad, i) => ({
+      ...shuffledTypes[i],
+      frog: pad,
+      id: i,
+    }));
+
+    const asked = pick(insects);
+    const correctFrog = asked.frog;
+
+    const liliesHtml = pads.map(pad => `
+      <div class="lily ${pad}" data-pad="${pad}">
+        <div class="frog">🐸</div>
+        <div class="tongue"></div>
+        <div class="pad"></div>
+      </div>
+    `).join('');
+
+    api.stageEl.innerHTML = `
+      <div class="question-label" id="fc-status">Kuzating...</div>
+      <div class="fly-scene" id="fly-scene">${liliesHtml}</div>
+    `;
+
+    const scene = api.stageEl.querySelector('#fly-scene');
+    const statusEl = api.stageEl.querySelector('#fc-status');
+
+    insects.forEach((ins) => {
+      const el = document.createElement('div');
+      el.className = 'fly';
+      el.textContent = ins.emoji;
+      el.style.left = `${15 + Math.random() * 70}%`;
+      el.style.top = `${6 + Math.random() * 22}%`;
+      el.style.fontSize = '26px';
+      scene.appendChild(el);
+      ins.el = el;
+    });
+
+    let delay = 400;
+    insects.forEach((ins) => {
+      api.later(() => {
+        if (api.isDestroyed() || !ins.el) return;
+        const frogEl = scene.querySelector(`.lily[data-pad="${ins.frog}"]`);
+        const tongue = frogEl?.querySelector('.tongue');
+        if (!frogEl || !tongue) return;
+
+        const sceneRect = scene.getBoundingClientRect();
+        const frogRect = frogEl.getBoundingClientRect();
+        const targetX = ((frogRect.left + frogRect.width / 2 - sceneRect.left) / sceneRect.width) * 100;
+        const targetY = ((frogRect.top + frogRect.height * 0.35 - sceneRect.top) / sceneRect.height) * 100;
+
+        ins.el.style.transition = 'left 0.35s, top 0.35s';
+        ins.el.style.left = `${Math.max(5, Math.min(90, targetX))}%`;
+        ins.el.style.top = `${Math.max(4, targetY - 10)}%`;
+
+        api.later(() => {
+          if (api.isDestroyed()) return;
+          tongue.classList.add('shoot');
+          api.later(() => {
+            if (ins.el) ins.el.style.opacity = '0';
+            tongue.classList.remove('shoot');
+            frogEl.classList.add('eating');
+            api.later(() => frogEl.classList.remove('eating'), 220);
+          }, 260);
+        }, 340);
+      }, delay);
+      delay += 480;
+    });
+
+    api.later(() => {
+      if (api.isDestroyed()) return;
+      statusEl.innerHTML = `Qaysi qurbaqa <span style="font-size:1.4em">${asked.emoji}</span> ni yedi?`;
+
+      scene.querySelectorAll('.lily').forEach((pad) => {
+        pad.style.cursor = 'pointer';
+        pad.addEventListener('click', () => {
+          if (api.isDestroyed()) return;
+          const chosen = pad.dataset.pad;
+          const ok = chosen === correctFrog;
+          scene.querySelectorAll('.lily').forEach(p => p.style.pointerEvents = 'none');
+
+          if (ok) {
+            pad.classList.add('caught');
+            api.addCorrect(120, pad);
+            statusEl.innerHTML = 'To‘g‘ri!';
+          } else {
+            pad.classList.add('miss');
+            scene.querySelector(`.lily[data-pad="${correctFrog}"]`)?.classList.add('caught');
+            api.addWrong(25, pad);
+            statusEl.innerHTML = 'Noto‘g‘ri!';
+          }
+          api.later(startRound, ok ? 700 : 1100);
+        }, { once: true });
+      });
+    }, delay + 350);
+  };
+
+  startRound();
 }
