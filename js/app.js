@@ -40,6 +40,7 @@ import {
   getInvitedFriends,
 } from './storage.js';
 import { fetchLeaderboard, upsertScore } from './supabase.js';
+import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
 import { EQ_QUESTIONS, evaluateEqResult } from './eq.js';
 import { downloadShareCard } from './sharecard.js';
 import {
