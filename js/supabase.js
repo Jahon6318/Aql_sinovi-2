@@ -1,6 +1,6 @@
 // Supabase client for real leaderboard
 
-const SUPABASE_URL = 'https://dnzxxtvxhvmgystaydtdc.supabase.co';
+const SUPABASE_URL = 'https://dnzxxtvxhvmgystaydtc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_cXWFP0P-C9q53-lpx3bBwA_nVmwrQRk';
 
 const headers = {
