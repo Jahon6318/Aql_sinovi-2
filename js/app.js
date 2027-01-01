@@ -39,7 +39,7 @@ import {
   addInvitedFriend,
   getInvitedFriends,
 } from './storage.js';
-import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
+import { fetchLeaderboard, upsertScore } from './supabase.js';
 import { EQ_QUESTIONS, evaluateEqResult } from './eq.js';
 import { downloadShareCard } from './sharecard.js';
 import {
@@ -1139,24 +1139,14 @@ function renderStats() {
       ` : ''}
     `;
   } else if (statsSubTab === 'league') {
-    const myRank = standings.find((s) => s.isMe)?.rank || standings.length;
     bodyHTML = `
       <div class="result-card" style="padding:14px 16px;">
-        <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">O‘zbekiston Virtual Ligasi</div>
-        <div class="result-score-big" style="font-size:38px;">#${myRank} o‘rin</div>
-        <div style="font-size:12px;color:var(--text-muted);font-weight:600;">Oflayn rejimda namuna raqiblar bilan taqqoslanadi.</div>
+        <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Global Reyting</div>
+        <div class="result-score-big" style="font-size:32px;" id="my-rank-display">Yuklanmoqda...</div>
+        <div style="font-size:12px;color:var(--text-muted);font-weight:600;">Barcha o‘yinchilar bilan real reyting</div>
       </div>
-      <div class="league-list">
-        ${standings.map((p) => `
-          <div class="league-row ${p.isMe ? 'is-me' : ''} ${p.rank <= 3 ? `top-${p.rank}` : ''}">
-            <div class="league-rank">${p.rank}</div>
-            <div class="league-info">
-              <div class="league-name">${escapeHtml(p.name)} ${p.isMe ? '(Siz)' : ''}</div>
-              <div class="league-tag">${p.tag} ligasi</div>
-            </div>
-            <div class="league-xp">${p.xp} XP</div>
-          </div>
-        `).join('')}
+      <div class="league-list" id="league-list">
+        <div style="padding:20px;text-align:center;opacity:0.6;">Yuklanmoqda...</div>
       </div>
       <button type="button" class="btn btn-primary btn-block" id="btn-invite-friend" style="margin-top:12px;">
         ${ICONS.share}<span>Do‘stlarni chaqirish</span>
@@ -1211,6 +1201,49 @@ function renderStats() {
       `Men «Miya Sinovi» o‘zbekcha aqliy mashq o‘yinida ${st.xp} XP to‘pladim (${rank.league} ligasi)!\nSen meni yenga olasanmi? 🧠🔥`
     );
   }
+
+  // Real leaderboard yuklash
+  if (statsSubTab === 'league') {
+    loadRealLeaderboard(st);
+  }
+}
+
+async function loadRealLeaderboard(st) {
+  const listEl = viewRoot.querySelector('#league-list');
+  const rankEl = viewRoot.querySelector('#my-rank-display');
+  if (!listEl) return;
+
+  // Avval o‘z ballimizni yangilaymiz
+  const myName = getDisplayName();
+  await upsertScore(myName, st.xp);
+
+  const data = await fetchLeaderboard(30);
+  if (!data || data.length === 0) {
+    listEl.innerHTML = '<div style="padding:20px;text-align:center;opacity:0.6;">Hali hech kim yo‘q. Birinchi bo‘ling!</div>';
+    if (rankEl) rankEl.textContent = '#—';
+    return;
+  }
+
+  const myIndex = data.findIndex((p) => p.name === myName);
+  const myRank = myIndex >= 0 ? myIndex + 1 : data.length + 1;
+
+  if (rankEl) rankEl.textContent = `#${myRank} o‘rin`;
+
+  listEl.innerHTML = data.map((p, i) => {
+    const isMe = p.name === myName;
+    const rank = i + 1;
+    const league = p.xp >= 1600 ? 'Oltin' : p.xp >= 800 ? 'Kumush' : 'Bronza';
+    return `
+      <div class="league-row ${isMe ? 'is-me' : ''} ${rank <= 3 ? `top-${rank}` : ''}">
+        <div class="league-rank">${rank}</div>
+        <div class="league-info">
+          <div class="league-name">${escapeHtml(p.name)} ${isMe ? '(Siz)' : ''}</div>
+          <div class="league-tag">${league} ligasi</div>
+        </div>
+        <div class="league-xp">${p.xp} XP</div>
+      </div>
+    `;
+  }).join('');
 }
 
 // ============================================================================
