@@ -286,20 +286,8 @@ function renderHome() {
         <h3 class="section-title">Reyting</h3>
         <button type="button" class="section-link" id="btn-see-ranking">Barchasi →</button>
       </div>
-      <div class="league-list" style="margin-bottom:18px;">
-        ${(() => {
-          const standings = getLeagueStandings(getDisplayName(), st.xp).slice(0, 5);
-          return standings.map((p) => `
-            <div class="league-row ${p.isMe ? 'is-me' : ''} ${p.rank <= 3 ? `top-${p.rank}` : ''}">
-              <div class="league-rank">${p.rank}</div>
-              <div class="league-info">
-                <div class="league-name">${escapeHtml(p.name)} ${p.isMe ? '(Siz)' : ''}</div>
-                <div class="league-tag">${p.tag}</div>
-              </div>
-              <div class="league-xp">${p.xp} XP</div>
-            </div>
-          `).join('');
-        })()}
+      <div class="league-list" id="home-league-list" style="margin-bottom:18px;">
+        <div style="padding:16px;text-align:center;opacity:0.6;">Yuklanmoqda...</div>
       </div>
 
       <div class="section-head">
@@ -359,19 +347,42 @@ function renderHome() {
 
 async function loadHomeRank(st) {
   const pill = viewRoot.querySelector('#home-rank-pill');
-  if (!pill) return;
+  const listEl = viewRoot.querySelector('#home-league-list');
   try {
     const myName = getDisplayName();
     const tgUser = getTelegramUser();
     await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null);
-    const data = await fetchLeaderboard(100);
+    const data = await fetchLeaderboard(10);
     const myIndex = data.findIndex((p) => p.name === myName);
     const myRank = myIndex >= 0 ? myIndex + 1 : null;
     const { current: rank } = getRank(st.xp);
-    if (myRank) {
+    if (pill && myRank) {
       pill.textContent = `#${myRank} · ${rank.league} ligasi`;
     }
-  } catch {}
+    if (listEl) {
+      if (!data || data.length === 0) {
+        listEl.innerHTML = '<div style="padding:16px;text-align:center;opacity:0.6;">Hali hech kim yo‘q</div>';
+      } else {
+        listEl.innerHTML = data.slice(0, 5).map((p, i) => {
+          const isMe = p.name === myName;
+          const r = i + 1;
+          const league = p.xp >= 1600 ? 'Oltin' : p.xp >= 800 ? 'Kumush' : 'Bronza';
+          return `
+            <div class="league-row ${isMe ? 'is-me' : ''} ${r <= 3 ? `top-${r}` : ''}">
+              <div class="league-rank">${r}</div>
+              <div class="league-info">
+                <div class="league-name">${escapeHtml(p.name)} ${isMe ? '(Siz)' : ''}</div>
+                <div class="league-tag">${league}</div>
+              </div>
+              <div class="league-xp">${p.xp} XP</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+  } catch {
+    if (listEl) listEl.innerHTML = '<div style="padding:16px;text-align:center;opacity:0.6;">Yuklanmadi</div>';
+  }
 }
 
 function renderGameCard(g, best) {
